@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baby Shower de Tiana</title>
+<meta name="theme-color" content="#FDFBF6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141017" media="(prefers-color-scheme: dark)">
+
+<!--
+  =========================================================================
+  DATOS QUE PUEDES EDITAR
+  -------------------------------------------------------------------------
+  1. Nombre del bebé ....... busca "Tiana" (aparece en el título y el agradecimiento)
+  2. Fecha, hora, lugar y dirección .... sección "Detalles del evento"
+  3. Enlace de Google Maps .. el <a class="enlace-mapa">
+  4. Música de fondo ........ archivo "Ma Belle Evangeline - Letra Latino.mp3"
+                              de esta misma carpeta (constante PISTA_MUSICA)
+  5. URL de Google Sheets ... constante URL_SCRIPT, en el script del final
+  6. Correo de avisos ....... se configura en el Google Apps Script, no aquí
+                              (destino: oscarquintero159@gmail.com)
+  =========================================================================
+-->
+
+<!-- Tipografías: Dancing Script (acentos) y Quicksand (todo el texto) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* =======================================================================
+   1. TOKENS DE DISEÑO
+   Paleta del encargo: rosa pastel, dorado, verde menta, crema y morado oscuro.
+   En un diseño minimalista se usan como acentos, no como superficies grandes.
+   ======================================================================= */
+:root{
+  --rosa:   #f6c9d0;
+  --oro:    #d9a441;
+  --menta:  #bfe8d6;
+  --crema:  #fff8ef;
+  --morado: #4b2a5c;
+
+  /* Superficies y texto */
+  --fondo:        #fdfbf6;
+  --fondo-2:      #f5f0e8;
+  --superficie:   #ffffff;
+  --superficie-2: #f1ece4;
+  --texto:        #4b2a5c;   /* texto principal */
+  --texto-tenue:  #6e5c78;   /* texto secundario, contraste >= 4.5:1 */
+  --linea:        rgba(75, 42, 92, .12);
+  --linea-oro:    rgba(217, 164, 65, .38);
+  --oro-texto:    #8a6218;   /* dorado oscurecido para poder usarlo como texto */
+  --foco:         #b5842c;
+  --error:        #a3242f;
+  --error-fondo:  rgba(163, 36, 47, .07);
+  --error-borde:  rgba(163, 36, 47, .28);
+  --exito:        #1f6b4a;
+
+  /* Botón principal (invertido para dar peso visual) */
+  --boton-fondo:  #3a2148;
+  --boton-texto:  #fff8ef;
+
+  /* Ilustración del lirio */
+  --lirio-hoja:      rgba(191, 232, 214, .38);
+  --lirio-petalo:    rgba(246, 201, 208, .30);
+  --lirio-petalo-in: rgba(255, 248, 239, .80);
+
+  --curva: 1.25rem;
+  --fuente-titulo: "Dancing Script", cursive;
+  --fuente-texto:  "Quicksand", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* Modo oscuro automático */
+@media (prefers-color-scheme: dark){
+  :root{
+    --fondo:        #141017;
+    --fondo-2:      #1e1725;
+    --superficie:   #1c1622;
+    --superficie-2: #251d2d;
+    --texto:        #f4ecf8;
+    --texto-tenue:  #b3a2bf;
+    --linea:        rgba(244, 236, 248, .13);
+    --linea-oro:    rgba(232, 196, 119, .34);
+    --oro-texto:    #e3bc6a;
+    --foco:         #f0cc7e;
+    --error:        #ffb3bb;
+    --error-fondo:  rgba(255, 179, 187, .10);
+    --error-borde:  rgba(255, 179, 187, .30);
+    --exito:        #9be6c2;
+
+    --boton-fondo:  #f1e6f8;
+    --boton-texto:  #191320;
+
+    --lirio-hoja:      rgba(191, 232, 214, .16);
+    --lirio-petalo:    rgba(246, 201, 208, .18);
+    --lirio-petalo-in: rgba(255, 248, 239, .28);
+  }
+}
+
+/* =======================================================================
+   2. BASE
+   ======================================================================= */
+*, *::before, *::after{ box-sizing: border-box; }
+
+html{ -webkit-text-size-adjust: 100%; }
+
+html, body{
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+  overflow-x: hidden;     /* nunca debe haber desplazamiento horizontal */
+}
+
+body{
+  font-family: var(--fuente-texto);
+  font-weight: 400;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--texto);
+  background-color: var(--fondo);
+  /* Dos halos muy suaves: cálido arriba, menta abajo */
+  background-image:
+    radial-gradient(900px 420px at 50% -8%, rgba(217, 164, 65, .10), transparent 70%),
+    radial-gradient(700px 380px at 100% 100%, rgba(191, 232, 214, .14), transparent 70%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Foco visible en enlaces y botones (accesibilidad) */
+:focus-visible{
+  outline: 2px solid var(--foco);
+  outline-offset: 3px;
+  border-radius: .5rem;
+}
+
+/* =======================================================================
+   3. FONDO AMBIENTAL: puntos de luz y pétalos muy sutiles
+   ======================================================================= */
+#ambiente{
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;   /* nunca intercepta clics */
+  z-index: 0;
+}
+.adorno{
+  position: absolute;
+  top: 100%;
+  border-radius: 50%;
+  opacity: .5;
+  animation: flotar linear infinite;
+  will-change: transform;
+}
+.adorno.estrella{ background: var(--oro); }
+.adorno.petalo{
+  border-radius: 60% 60% 60% 60% / 80% 80% 45% 45%;
+  background: linear-gradient(160deg, rgba(255, 248, 239, .9), var(--rosa));
+}
+@keyframes flotar{
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+  12%  { opacity: .55; }
+  88%  { opacity: .35; }
+  100% { transform: translate3d(var(--deriva, 24px), -112vh, 0) rotate(260deg); opacity: 0; }
+}
+
+/* =======================================================================
+   4. ESTRUCTURA: una sola columna centrada con aire
+   ======================================================================= */
+.contenedor{
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: clamp(3rem, 9vw, 6rem) clamp(1.15rem, 4vw, 2rem) clamp(4.5rem, 12vw, 7rem);
+}
+
+.bloque{ margin-top: clamp(2.75rem, 9vw, 5rem); }
+
+/* Hilo dorado que separa bloques */
+.linea{
+  height: 1px;
+  border: 0;
+  margin: clamp(2.5rem, 8vw, 4.5rem) 0 0;
+  background: linear-gradient(90deg, transparent, var(--linea-oro), transparent);
+}
+
+/* =======================================================================
+   5. ENCABEZADO
+   ======================================================================= */
+.encabezado{ text-align: center; }
+
+/* Lirio de agua en SVG: línea fina, sin volumen, como elemento principal */
+.lirio{
+  display: block;
+  width: clamp(4.5rem, 15vw, 6.5rem);
+  height: auto;
+  margin: 0 auto clamp(1.4rem, 4vw, 2rem);
+}
+.lirio .hoja{ fill: var(--lirio-hoja); stroke: var(--oro); stroke-width: 1.4; }
+.lirio .petalos{ fill: var(--lirio-petalo); stroke: var(--oro); stroke-width: 1.6; stroke-linejoin: round; }
+.lirio .petalos-interiores{ fill: var(--lirio-petalo-in); stroke: var(--oro); stroke-width: 1.3; stroke-linejoin: round; }
+.lirio .centro{ fill: var(--oro); }
+
+.ceja{
+  margin: 0 0 .85rem;
+  font-size: .86rem;
+  font-weight: 600;
+  letter-spacing: .06em;   /* da aire sin recurrir a mayúsculas */
+  color: var(--texto-tenue);
+}
+
+h1{
+  margin: 0;
+  font-size: clamp(1.85rem, 6vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+}
+/* El nombre del bebé en Dancing Script: único acento caligráfico del título */
+h1 .nombre{
+  display: inline-block;
+  font-family: var(--fuente-titulo);
+  font-weight: 700;
+  font-size: 1.45em;
+  line-height: 1;
+  letter-spacing: 0;
+  transform: translateY(.06em);
+}
+
+.bajada{
+  margin: clamp(1rem, 3vw, 1.35rem) auto 0;
+  max-width: 30rem;
+  font-size: clamp(1rem, 2.6vw, 1.06rem);
+  color: var(--texto-tenue);
+}
+
+/* =======================================================================
+   6. TÍTULOS DE SECCIÓN Y PÁRRAFOS
+   ======================================================================= */
+.titulo-seccion{
+  margin: 0 0 .4rem;
+  font-size: clamp(1.05rem, 3.2vw, 1.25rem);
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+.entradilla{
+  margin: 0 0 clamp(1.5rem, 4vw, 2rem);
+  max-width: 34rem;
+  color: var(--texto-tenue);
+  font-size: .98rem;
+}
+
+p{ margin: 0 0 1.05em; }
+p:last-child{ margin-bottom: 0; }
+
+.texto{
+  max-width: 34rem;
+  color: var(--texto-tenue);
+}
+
+/* Cita destacada en caligrafía */
+.cita{
+  margin: clamp(1.5rem, 4vw, 2rem) 0;
+  font-family: var(--fuente-titulo);
+  font-weight: 600;
+  font-size: clamp(1.4rem, 4.6vw, 1.9rem);
+  line-height: 1.35;
+  color: var(--texto);
+  max-width: 32rem;
+}
+
+/* =======================================================================
+   7. DETALLES: lista con hilos en lugar de cajas
+   ======================================================================= */
+.datos{
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr;      /* móvil: una columna */
+}
+@media (min-width: 560px){
+  /* Tableta y escritorio: dos columnas */
+  .datos{
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(2rem, 6vw, 3.5rem);
+  }
+}
+.datos > div{
+  min-width: 0;
+  padding: 1.1rem 0;
+  border-top: 1px solid var(--linea);
+}
+.datos dt{
+  margin-bottom: .15rem;
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--texto-tenue);
+}
+.datos dd{
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: break-word;
+}
+.datos .ancho{ grid-column: 1 / -1; }
+
+/* Enlace de mapa: enlace de texto discreto, no un botón pesado */
+.enlace-mapa{
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  margin-top: .3rem;
+  padding: .3rem 0;
+  color: var(--oro-texto);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid var(--linea-oro);
+  transition: border-color .15s ease;
+}
+.enlace-mapa:hover{ border-bottom-color: var(--oro-texto); }
+.enlace-mapa svg{ width: .9rem; height: .9rem; }
+
+/* =======================================================================
+   8. PANEL DEL FORMULARIO
+   ======================================================================= */
+.panel{
+  background: var(--superficie);
+  border: 1px solid var(--linea-oro);
+  border-radius: var(--curva);
+  padding: clamp(1.35rem, 5vw, 2.25rem);
+  box-shadow: 0 1px 2px rgba(75, 42, 92, .04), 0 18px 40px -26px rgba(75, 42, 92, .35);
+}
+
+.campo{ margin-bottom: 1.15rem; }
+
+label,
+.grupo-asistencia legend{
+  display: block;
+  margin-bottom: .45rem;
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+/* --- Campos de texto --- */
+input[type="text"],
+input[type="email"],
+input[type="number"]{
+  width: 100%;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--texto);
+  background: var(--fondo-2);
+  border: 1px solid var(--linea);
+  border-radius: .85rem;
+  padding: .8rem .95rem;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+input::placeholder{ color: var(--texto-tenue); opacity: .7; }
+input[type="text"]:hover,
+input[type="email"]:hover,
+input[type="number"]:hover{ border-color: var(--linea-oro); }
+
+/* Indicador de foco claro, propio del sistema */
+input[type="text"]:focus-visible,
+input[type="email"]:focus-visible,
+input[type="number"]:focus-visible{
+  outline: none;
+  border-color: var(--foco);
+  box-shadow: 0 0 0 4px rgba(217, 164, 65, .22);
+}
+/* Campo con error */
+input[aria-invalid="true"]{
+  border-color: var(--error);
+  background: var(--error-fondo);
+}
+input[aria-invalid="true"]:focus-visible{
+  box-shadow: 0 0 0 4px var(--error-borde);
+}
+
+/* --- Grupo Sí / No como control segmentado --- */
+.grupo-asistencia{
+  border: 0;
+  padding: 0;
+  margin: 0 0 1.15rem;
+  min-width: 0;
+}
+.grupo-asistencia legend{ padding: 0; }
+
+.opciones{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .3rem;
+  padding: .3rem;
+  background: var(--superficie-2);
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+}
+.opcion{ position: relative; display: flex; margin-bottom: 0; }
+/* El radio real queda invisible pero sigue siendo el control accesible */
+.opcion input{
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.opcion span{
+  width: 100%;
+  padding: .62rem .5rem;
+  border-radius: 999px;
+  text-align: center;
+  font-size: .95rem;
+  font-weight: 600;
+  color: var(--texto-tenue);
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.opcion:hover span{ color: var(--texto); }
+.opcion input:checked + span{
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: 0 1px 3px rgba(75, 42, 92, .14);
+}
+.opcion input:focus-visible + span{
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+/* Pantallas muy angostas (<380px): las opciones se apilan */
+@media (max-width: 379px){
+  .opciones{ grid-template-columns: 1fr; border-radius: 1.1rem; }
+  .opcion span{ border-radius: .85rem; }
+}
+
+/* --- Ayudas y errores de campo --- */
+.ayuda{
+  margin: .4rem 0 0;
+  font-size: .86rem;
+  color: var(--texto-tenue);
+}
+.mensaje-error{
+  display: none;
+  margin: .4rem 0 0;
+  font-size: .86rem;
+  font-weight: 600;
+  color: var(--error);
+}
+.mensaje-error.visible{ display: block; }
+
+/* --- Botón de envío --- */
+.boton-enviar{
+  width: 100%;
+  margin-top: .35rem;
+  font: inherit;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--boton-texto);
+  background: var(--boton-fondo);
+  border: 0;
+  border-radius: 999px;
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+  transition: opacity .15s ease, transform .15s ease;
+}
+.boton-enviar:hover:not(:disabled){ opacity: .9; transform: translateY(-1px); }
+.boton-enviar:disabled{ opacity: .5; cursor: not-allowed; transform: none; }
+
+/* --- Avisos generales (red o configuración pendiente) --- */
+.aviso{
+  display: none;
+  margin: 1rem 0 0;
+  padding: .8rem 1rem;
+  border-radius: .85rem;
+  font-size: .92rem;
+  font-weight: 600;
+  color: var(--error);
+  background: var(--error-fondo);
+  border: 1px solid var(--error-borde);
+}
+.aviso.visible{ display: block; }
+
+/* =======================================================================
+   9. AGRADECIMIENTO
+   ======================================================================= */
+#agradecimiento[hidden]{ display: none; }
+.agradecimiento{ text-align: center; }
+.agradecimiento .hilo{
+  width: 3rem;
+  height: 1px;
+  margin: 0 auto 1.35rem;
+  background: var(--linea-oro);
+}
+.agradecimiento h2{
+  margin: 0 0 .5rem;
+  font-family: var(--fuente-titulo);
+  font-weight: 700;
+  font-size: clamp(1.9rem, 6.5vw, 2.6rem);
+  line-height: 1.15;
+}
+.agradecimiento p{
+  margin: 0 auto;
+  max-width: 30rem;
+  color: var(--texto-tenue);
+}
+.agradecimiento .cita{ margin: 1.2rem auto 0; }
+
+/* =======================================================================
+   10. PIE
+   ======================================================================= */
+.pie{
+  margin-top: clamp(2.75rem, 8vw, 4.5rem);
+  text-align: center;
+}
+.pie p{
+  margin: 0 0 1rem;
+  font-size: .92rem;
+  color: var(--texto-tenue);
+}
+.boton-copiar{
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 600;
+  color: var(--texto);
+  background: transparent;
+  border: 1px solid var(--linea-oro);
+  border-radius: 999px;
+  padding: .7rem 1.15rem;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.boton-copiar:hover{ background: var(--superficie-2); border-color: var(--oro); }
+.boton-copiar svg{ width: 1rem; height: 1rem; }
+.aviso-copiado{ color: var(--exito); font-weight: 600; }
+
+/* =======================================================================
+   11. BOTÓN DE MÚSICA (flotante)
+   ======================================================================= */
+.boton-musica{
+  position: fixed;
+  right: clamp(.9rem, 3vw, 1.5rem);
+  bottom: clamp(.9rem, 3vw, 1.5rem);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 600;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--linea-oro);
+  border-radius: 999px;
+  padding: .6rem 1rem;
+  cursor: pointer;
+  box-shadow: 0 10px 30px -18px rgba(75, 42, 92, .7);
+  transition: background .15s ease, border-color .15s ease;
+}
+.boton-musica:hover{ border-color: var(--oro); }
+.boton-musica .icono-musica{ width: 1rem; height: 1rem; }
+
+/* Latido suave cuando hace falta un toque para activar el audio */
+.boton-musica.pendiente{ animation: latido 2.6s ease-in-out infinite; }
+@keyframes latido{
+  0%, 100%{ box-shadow: 0 10px 30px -18px rgba(75, 42, 92, .7); }
+  50%     { box-shadow: 0 12px 34px -12px rgba(217, 164, 65, .95); }
+}
+
+/* Ecualizador: solo se ve cuando la música suena */
+.ecualizador{ display: none; align-items: flex-end; gap: 2px; height: .85rem; }
+.boton-musica.sonando .ecualizador{ display: flex; }
+.boton-musica.sonando .icono-musica{ display: none; }
+.ecualizador i{
+  display: block;
+  width: 3px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--oro);
+  animation: barras 1s ease-in-out infinite;
+}
+.ecualizador i:nth-child(2){ animation-delay: .18s; }
+.ecualizador i:nth-child(3){ animation-delay: .36s; }
+@keyframes barras{
+  0%, 100%{ height: 4px; }
+  50%     { height: .8rem; }
+}
+
+/* =======================================================================
+   12. MOVIMIENTO REDUCIDO
+   ======================================================================= */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* Los adornos quedan quietos, repartidos y casi imperceptibles */
+  .adorno{ opacity: .18 !important; }
+  .ecualizador i{ height: .5rem; }
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- Fondo ambiental generado por JavaScript -->
+<div id="ambiente" aria-hidden="true"></div>
+
+<div class="contenedor">
+
+  <main>
+    <!-- =================================================================
+         ENCABEZADO con el lirio de agua en SVG
+         ================================================================= -->
+    <header class="encabezado">
+      <svg class="lirio" viewBox="0 0 120 88" role="img"
+           aria-label="Ilustración de un lirio de agua">
+        <!-- Hoja del nenúfar -->
+        <path class="hoja" d="M14 58 Q 60 50 106 58 Q 60 82 14 58 Z"/>
+        <!-- Pétalos exteriores -->
+        <g class="petalos">
+          <path d="M60 52 C 50 38, 50 18, 60 4 C 70 18, 70 38, 60 52 Z" transform="rotate(-58 60 52)"/>
+          <path d="M60 52 C 50 38, 50 18, 60 4 C 70 18, 70 38, 60 52 Z" transform="rotate(-29 60 52)"/>
+          <path d="M60 52 C 50 38, 50 18, 60 4 C 70 18, 70 38, 60 52 Z"/>
+          <path d="M60 52 C 50 38, 50 18, 60 4 C 70 18, 70 38, 60 52 Z" transform="rotate(29 60 52)"/>
+          <path d="M60 52 C 50 38, 50 18, 60 4 C 70 18, 70 38, 60 52 Z" transform="rotate(58 60 52)"/>
+        </g>
+        <!-- Pétalos interiores -->
+        <g class="petalos-interiores">
+          <path d="M60 52 C 53 42, 53 30, 60 20 C 67 30, 67 42, 60 52 Z" transform="rotate(-29 60 52)"/>
+          <path d="M60 52 C 53 42, 53 30, 60 20 C 67 30, 67 42, 60 52 Z"/>
+          <path d="M60 52 C 53 42, 53 30, 60 20 C 67 30, 67 42, 60 52 Z" transform="rotate(29 60 52)"/>
+        </g>
+        <!-- Centro de la flor -->
+        <circle class="centro" cx="60" cy="52" r="3.2"/>
+      </svg>
+
+      <p class="ceja">Nos encantaría celebrar contigo</p>
+      <h1>Baby Shower de <span class="nombre">Tiana</span></h1>
+      <p class="bajada">
+        Una tarde tranquila para celebrar la llegada de nuestra pequeña
+        y compartirla con las personas que queremos.
+      </p>
+    </header>
+
+    <!-- =================================================================
+         DETALLES DEL EVENTO
+         ================================================================= -->
+    <section class="bloque" aria-labelledby="t-detalles">
+      <h2 class="titulo-seccion" id="t-detalles">Detalles del evento</h2>
+      <p class="entradilla">Reserva la fecha: te esperamos con mucho gusto.</p>
+
+      <dl class="datos">
+        <div>
+          <dt>Fecha</dt>
+          <dd>Sábado 20 de febrero de 2027</dd>
+        </div>
+        <div>
+          <dt>Hora</dt>
+          <dd>4:00 p. m.</dd>
+        </div>
+        <div class="ancho">
+          <dt>Dirección</dt>
+          <dd>Peatonal Ninguno 4-A, Conchita B, Tláhuac, 13360 Ciudad de México, CDMX</dd>
+        </div>
+        <div class="ancho">
+          <dt>Cómo llegar</dt>
+          <dd>
+            <a class="enlace-mapa"
+               href="https://maps.app.goo.gl/tZ9DSFw1QLJbucvP8"
+               target="_blank" rel="noopener noreferrer">
+              Abrir en Google Maps
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17 17 7"/><path d="M8 7h9v9"/>
+              </svg>
+            </a>
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <hr class="linea">
+
+    <!-- =================================================================
+         MENSAJE DE BIENVENIDA
+         ================================================================= -->
+    <section class="bloque" aria-labelledby="t-bienvenida">
+      <h2 class="titulo-seccion" id="t-bienvenida">Con mucho cariño</h2>
+      <div class="texto">
+        <p>
+          Nos hace mucha ilusión compartir contigo este momento. Estamos preparando
+          una tarde sencilla, con buena conversación, algo rico para comer y todo
+          nuestro cariño para celebrar la llegada de Tiana.
+        </p>
+        <p class="cita">«Un nuevo bebé es la prueba de que la vida sigue siendo maravillosa.»</p>
+        <p>
+          Tu presencia es el mejor regalo que podemos recibir. Si puedes acompañarnos,
+          confirma tu asistencia para guardarte un lugar.
+        </p>
+      </div>
+    </section>
+
+    <hr class="linea">
+
+    <!-- =================================================================
+         CONFIRMACIÓN DE ASISTENCIA
+         ================================================================= -->
+    <section class="bloque" id="seccion-formulario" aria-labelledby="t-rsvp">
+      <h2 class="titulo-seccion" id="t-rsvp">Confirma tu asistencia</h2>
+      <p class="entradilla">Cuéntanos si podrás venir y cuántos serán. Nos ayuda a organizarlo todo.</p>
+
+      <div class="panel">
+        <!-- novalidate: la validación la hacemos nosotros para dar mensajes en español -->
+        <form id="formulario-rsvp" novalidate>
+
+          <div class="campo">
+            <label for="nombre">Nombre completo</label>
+            <input type="text" id="nombre" name="nombre" autocomplete="name"
+                   placeholder="Escribe tu nombre y apellido"
+                   aria-describedby="error-nombre" required>
+            <p class="mensaje-error" id="error-nombre" role="alert"></p>
+          </div>
+
+          <div class="campo">
+            <label for="correo">Correo electrónico</label>
+            <input type="email" id="correo" name="correo" autocomplete="email"
+                   placeholder="tucorreo@ejemplo.com"
+                   aria-describedby="error-correo" required>
+            <p class="mensaje-error" id="error-correo" role="alert"></p>
+          </div>
+
+          <fieldset class="grupo-asistencia">
+            <legend>¿Asistirás?</legend>
+            <div class="opciones">
+              <label class="opcion">
+                <input type="radio" name="asistencia" value="si" checked>
+                <span>Sí, ahí estaré</span>
+              </label>
+              <label class="opcion">
+                <input type="radio" name="asistencia" value="no">
+                <span>No podré ir</span>
+              </label>
+            </div>
+            <p class="mensaje-error" id="error-asistencia" role="alert"></p>
+          </fieldset>
+
+          <!-- Solo se muestra si la respuesta es "Sí" -->
+          <div class="campo" id="campo-personas">
+            <label for="personas">Número de personas (incluyéndote)</label>
+            <input type="number" id="personas" name="personas"
+                   min="1" max="5" step="1" value="1" inputmode="numeric"
+                   aria-describedby="ayuda-personas error-personas">
+            <p class="ayuda" id="ayuda-personas">Máximo 5 personas por invitación, incluyéndote.</p>
+            <p class="mensaje-error" id="error-personas" role="alert"></p>
+          </div>
+
+          <button type="submit" class="boton-enviar" id="boton-enviar">Enviar confirmación</button>
+
+          <p class="aviso" id="aviso-servidor" role="alert"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         AGRADECIMIENTO (se muestra tras enviar)
+         ================================================================= -->
+    <section class="bloque panel agradecimiento" id="agradecimiento" hidden aria-live="polite">
+      <div class="hilo" aria-hidden="true"></div>
+      <h2 id="gracias-titulo">¡Gracias!</h2>
+      <p id="gracias-mensaje"></p>
+      <p class="cita" id="gracias-frase"></p>
+    </section>
+  </main>
+
+  <!-- =================================================================
+       PIE con el botón para copiar el enlace
+       ================================================================= -->
+  <footer class="pie">
+    <p>Comparte esta invitación con quien quieras.</p>
+    <button type="button" class="boton-copiar" id="boton-copiar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="9" width="12" height="12" rx="2.5"/>
+        <path d="M6 15H4.5A1.5 1.5 0 0 1 3 13.5v-10A1.5 1.5 0 0 1 4.5 2h10A1.5 1.5 0 0 1 16 3.5V6"/>
+      </svg>
+      Copiar enlace de la invitación
+      <span class="aviso-copiado" id="aviso-copiado" role="status" aria-live="polite"></span>
+    </button>
+  </footer>
+
+</div>
+
+<!-- Botón flotante de música -->
+<button type="button" class="boton-musica" id="boton-musica" aria-pressed="false"
+        aria-label="Activar la música de fondo">
+  <svg class="icono-musica" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M9 18V6l10-2v12"/>
+    <circle cx="6" cy="18" r="2.6"/>
+    <circle cx="16" cy="16" r="2.6"/>
+  </svg>
+  <span class="ecualizador" aria-hidden="true"><i></i><i></i><i></i></span>
+  <span id="texto-musica">Activar música</span>
+</button>
+
+<script>
+/* =======================================================================
+   1. CONFIGURACIÓN
+   ======================================================================= */
+// URL publicada de tu Google Apps Script (termina en /exec).
+// El script guarda la respuesta en la hoja y además envía un aviso por correo
+// a enriqueqh64@gmail.com: ese destino se define dentro del Apps Script.
+const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycby3A6JLnREgcoAo3wiCzbx-CaT4aOMk51aGqCewAvEudDBanQP7kd6--u6Nua_QG_q65w/exec';
+
+// Máximo de personas por invitación (incluyéndote)
+const MAX_PERSONAS = 5;
+
+// Música de fondo: es el MP3 que está en la misma carpeta que este HTML.
+// Los espacios del nombre van codificados como %20. Si renombras el archivo,
+// actualiza esta constante (o si lo subes a internet, pon aquí su dirección).
+const PISTA_MUSICA = 'Ma%20Belle%20Evangeline%20-%20Letra%20Latino.mp3';
+
+/* =======================================================================
+   2. FONDO AMBIENTAL
+   Pocos elementos, muy pequeños y con poca opacidad: acompañan sin distraer.
+   ======================================================================= */
+(function crearAmbiente(){
+  const contenedor = document.getElementById('ambiente');
+  const menosMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const cantidad = menosMovimiento ? 8 : 20;
+
+  for (let i = 0; i < cantidad; i++){
+    const adorno = document.createElement('span');
+    const esPunto = i % 2 === 0;
+    const tamano = 2 + Math.random() * 4;
+
+    adorno.className = 'adorno ' + (esPunto ? 'estrella' : 'petalo');
+    adorno.style.left = (Math.random() * 100).toFixed(2) + '%';
+    adorno.style.width = tamano.toFixed(1) + 'px';
+    adorno.style.height = (esPunto ? tamano : tamano * 1.4).toFixed(1) + 'px';
+    adorno.style.opacity = (0.14 + Math.random() * 0.16).toFixed(2);
+    adorno.style.setProperty('--deriva', (Math.random() * 90 - 45).toFixed(0) + 'px');
+
+    if (menosMovimiento){
+      // Sin movimiento: se reparten fijos por la pantalla
+      adorno.style.top = (Math.random() * 92).toFixed(0) + '%';
+      adorno.style.animation = 'none';
+    }else{
+      adorno.style.animationDuration = (16 + Math.random() * 16).toFixed(1) + 's';
+      adorno.style.animationDelay = (-Math.random() * 26).toFixed(1) + 's';
+    }
+
+    contenedor.appendChild(adorno);
+  }
+})();
+
+/* =======================================================================
+   3. ELEMENTOS DEL FORMULARIO
+   ======================================================================= */
+const formulario     = document.getElementById('formulario-rsvp');
+const campoNombre    = document.getElementById('nombre');
+const campoCorreo    = document.getElementById('correo');
+const campoPersonas  = document.getElementById('personas');
+const cajaPersonas   = document.getElementById('campo-personas');
+const botonEnviar    = document.getElementById('boton-enviar');
+const avisoServidor  = document.getElementById('aviso-servidor');
+const seccionGracias = document.getElementById('agradecimiento');
+
+const errores = {
+  nombre:     document.getElementById('error-nombre'),
+  correo:     document.getElementById('error-correo'),
+  asistencia: document.getElementById('error-asistencia'),
+  personas:   document.getElementById('error-personas')
+};
+
+/* --- Utilidades de error ------------------------------------------------ */
+function mostrarError(campo, parrafo, mensaje){
+  parrafo.textContent = mensaje;
+  parrafo.classList.add('visible');
+  if (campo) campo.setAttribute('aria-invalid', 'true');
+}
+
+function limpiarError(campo, parrafo){
+  parrafo.textContent = '';
+  parrafo.classList.remove('visible');
+  if (campo) campo.removeAttribute('aria-invalid');
+}
+
+// Devuelve 'si' o 'no' según la opción marcada
+function valorAsistencia(){
+  const elegido = formulario.querySelector('input[name="asistencia"]:checked');
+  return elegido ? elegido.value : 'si';
+}
+
+/* =======================================================================
+   4. MOSTRAR U OCULTAR "NÚMERO DE PERSONAS"
+   ======================================================================= */
+function actualizarCampoPersonas(){
+  const asiste = valorAsistencia() === 'si';
+
+  cajaPersonas.hidden = !asiste;   // si responde "No", el campo desaparece
+
+  if (!asiste){
+    limpiarError(campoPersonas, errores.personas);
+  }else if (!campoPersonas.value || campoPersonas.value === '0'){
+    campoPersonas.value = '1';
+  }
+}
+
+formulario.querySelectorAll('input[name="asistencia"]').forEach(function (radio){
+  radio.addEventListener('change', actualizarCampoPersonas);
+});
+actualizarCampoPersonas();
+
+/* =======================================================================
+   5. VALIDACIÓN
+   ======================================================================= */
+function validarNombre(){
+  const valor = campoNombre.value.trim();
+  if (valor.length === 0){
+    mostrarError(campoNombre, errores.nombre, 'Escribe tu nombre completo, por favor.');
+    return false;
+  }
+  if (valor.length < 2){
+    mostrarError(campoNombre, errores.nombre, 'El nombre debe tener al menos 2 caracteres.');
+    return false;
+  }
+  limpiarError(campoNombre, errores.nombre);
+  return true;
+}
+
+function validarCorreo(){
+  const valor = campoCorreo.value.trim();
+  const formato = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  if (valor.length === 0){
+    mostrarError(campoCorreo, errores.correo, 'Necesitamos tu correo electrónico.');
+    return false;
+  }
+  if (!formato.test(valor)){
+    mostrarError(campoCorreo, errores.correo, 'Escribe un correo válido, por ejemplo: nombre@correo.com');
+    return false;
+  }
+  limpiarError(campoCorreo, errores.correo);
+  return true;
+}
+
+function validarPersonas(){
+  if (valorAsistencia() !== 'si'){
+    limpiarError(campoPersonas, errores.personas);
+    return true;                     // no aplica cuando no asiste
+  }
+
+  const valor = campoPersonas.value.trim();
+  if (valor.length === 0){
+    mostrarError(campoPersonas, errores.personas, 'Indica cuántas personas asistirán.');
+    return false;
+  }
+
+  const numero = Number(valor);
+  if (!Number.isInteger(numero) || numero < 1){
+    mostrarError(campoPersonas, errores.personas, 'El número de personas debe ser al menos 1.');
+    return false;
+  }
+  if (numero > MAX_PERSONAS){
+    mostrarError(campoPersonas, errores.personas,
+                 'Solo 5 personas por invitación, incluyéndote.');
+    return false;
+  }
+  limpiarError(campoPersonas, errores.personas);
+  return true;
+}
+
+function validarFormulario(){
+  const okNombre   = validarNombre();
+  const okCorreo   = validarCorreo();
+  const okPersonas = validarPersonas();
+
+  // El foco va al primer campo con error
+  if (!okNombre){ campoNombre.focus(); return false; }
+  if (!okCorreo){ campoCorreo.focus(); return false; }
+  if (!okPersonas){ campoPersonas.focus(); return false; }
+  return true;
+}
+
+// Revalidación en vivo una vez que el campo ya mostró un error
+campoNombre.addEventListener('blur', validarNombre);
+campoCorreo.addEventListener('blur', validarCorreo);
+campoPersonas.addEventListener('blur', validarPersonas);
+campoNombre.addEventListener('input', function (){
+  if (campoNombre.getAttribute('aria-invalid') === 'true') validarNombre();
+});
+campoCorreo.addEventListener('input', function (){
+  if (campoCorreo.getAttribute('aria-invalid') === 'true') validarCorreo();
+});
+campoPersonas.addEventListener('input', function (){
+  // Aviso inmediato si se pasa del máximo, sin esperar a salir del campo
+  const numero = Number(campoPersonas.value);
+  if (Number.isInteger(numero) && numero > MAX_PERSONAS){
+    validarPersonas();
+  } else if (campoPersonas.getAttribute('aria-invalid') === 'true'){
+    validarPersonas();
+  }
+});
+
+/* =======================================================================
+   6. AVISOS Y ESTADO DEL BOTÓN
+   ======================================================================= */
+function mostrarAviso(mensaje){
+  avisoServidor.textContent = mensaje;
+  avisoServidor.classList.add('visible');
+}
+function ocultarAviso(){
+  avisoServidor.textContent = '';
+  avisoServidor.classList.remove('visible');
+}
+function ponerBotonEnviando(){
+  botonEnviar.disabled = true;
+  botonEnviar.textContent = 'Enviando...';
+}
+function restaurarBotonEnviar(){
+  botonEnviar.disabled = false;
+  botonEnviar.textContent = 'Enviar confirmación';
+}
+
+/* =======================================================================
+   7. MENSAJES DE AGRADECIMIENTO (sin alert ni confirm)
+   ======================================================================= */
+function mostrarAgradecimiento(nombre, asiste, personas){
+  const primerNombre = nombre.trim().split(/\s+/)[0];
+
+  const titulo  = document.getElementById('gracias-titulo');
+  const mensaje = document.getElementById('gracias-mensaje');
+  const frase   = document.getElementById('gracias-frase');
+
+  if (asiste){
+    titulo.textContent  = '¡Gracias, ' + primerNombre + '!';
+    mensaje.textContent = 'Te esperamos con ' + personas + ' persona(s). Nos hace mucha ilusión celebrar contigo.';
+    frase.textContent   = 'Te guardamos un lugar muy especial.';
+  }else{
+    titulo.textContent  = 'Gracias por avisarnos, ' + primerNombre;
+    mensaje.textContent = 'Te vamos a extrañar. Te enviaremos fotos y momentos especiales para que también seas parte de la celebración.';
+    frase.textContent   = 'Estarás presente en cada recuerdo de esta tarde.';
+  }
+
+  document.getElementById('seccion-formulario').hidden = true;
+  seccionGracias.hidden = false;
+  seccionGracias.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+/* =======================================================================
+   8. ENVÍO A GOOGLE SHEETS
+   ======================================================================= */
+formulario.addEventListener('submit', async function (evento){
+  evento.preventDefault();
+  ocultarAviso();
+
+  // Falta configurar la URL del script
+  if (URL_SCRIPT.includes('PEGA_AQUI')){
+    const mensaje = 'Falta configurar la URL del Google Apps Script. Reemplaza PEGA_AQUI_TU_URL_EXEC por tu enlace /exec.';
+    console.error('[Baby Shower] ' + mensaje);
+    mostrarAviso(mensaje);
+    return;
+  }
+
+  if (!validarFormulario()) return;
+
+  const asiste   = valorAsistencia() === 'si';
+  const personas = asiste ? Number(campoPersonas.value.trim()) : 0;
+
+  const datos = {
+    nombre:        campoNombre.value.trim(),
+    correo:        campoCorreo.value.trim().toLowerCase(),
+    asistencia:    asiste ? 'Sí' : 'No',
+    personas:      personas,
+    fechaRegistro: new Date().toLocaleString('es-CO')
+  };
+
+  ponerBotonEnviando();
+
+  try{
+    // text/plain evita la petición preflight y los problemas de CORS
+    const respuesta = await fetch(URL_SCRIPT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(datos)
+    });
+
+    if (!respuesta.ok) throw new Error('Respuesta HTTP ' + respuesta.status);
+
+    const resultado = await respuesta.json();
+    if (!resultado || resultado.ok !== true){
+      throw new Error((resultado && resultado.error) ? resultado.error : 'Respuesta no válida del servidor.');
+    }
+
+    mostrarAgradecimiento(datos.nombre, asiste, personas);
+
+  }catch (error){
+    console.error('[Baby Shower] Error al enviar la confirmación:', error);
+    mostrarAviso('No pudimos enviar tu confirmación. Revisa tu conexión e inténtalo de nuevo.');
+    restaurarBotonEnviar();
+  }
+});
+
+/* =======================================================================
+   9. BOTÓN EXTRA: copiar el enlace de la invitación
+   ======================================================================= */
+const botonCopiar  = document.getElementById('boton-copiar');
+const avisoCopiado = document.getElementById('aviso-copiado');
+let temporizadorCopiado = null;
+
+function mostrarCopiado(texto){
+  avisoCopiado.textContent = texto;
+  clearTimeout(temporizadorCopiado);
+  temporizadorCopiado = setTimeout(function (){ avisoCopiado.textContent = ''; }, 2000);
+}
+
+botonCopiar.addEventListener('click', async function (){
+  try{
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(window.location.href);
+    }else{
+      // Alternativa para contextos sin permiso de portapapeles
+      const area = document.createElement('textarea');
+      area.value = window.location.href;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      document.body.removeChild(area);
+    }
+    mostrarCopiado('¡Enlace copiado!');
+  }catch (error){
+    console.error('[Baby Shower] No se pudo copiar el enlace:', error);
+    mostrarCopiado('No se pudo copiar');
+  }
+});
+
+/* =======================================================================
+   10. MÚSICA DE FONDO (archivo MP3 local)
+
+   Los navegadores no permiten sonar audio con volumen antes de que el
+   usuario interactúe con la página, así que hacemos lo máximo posible:
+     1) al cargar, intentamos reproducir con sonido,
+     2) si lo bloquean, la pista arranca igualmente EN SILENCIO desde el
+        segundo 0 (eso sí está permitido) para no perder la introducción,
+     3) en cuanto el usuario toca la pantalla, pulsa una tecla o toca el
+        botón flotante, se quita el silencio y la canción suena entera.
+   Para que suene sola nada más abrir, hay que abrir el navegador con el
+   bloqueo desactivado (ver el comentario al final del archivo).
+   ======================================================================= */
+(function musicaDeFondo(){
+  const boton = document.getElementById('boton-musica');
+  const texto = document.getElementById('texto-musica');
+
+  const audio = new Audio(PISTA_MUSICA);
+  audio.loop = true;         // suena en bucle
+  audio.preload = 'auto';
+  audio.volume = 0.5;
+
+  let estado = 'inicial';    // inicial | sonando | pendiente | pausado | error
+  let pausadoPorUsuario = false;
+
+  function pintar(){
+    boton.classList.toggle('sonando', estado === 'sonando');
+    boton.classList.toggle('pendiente', estado === 'pendiente');
+
+    if (estado === 'sonando'){
+      texto.textContent = 'Música';
+      boton.setAttribute('aria-label', 'Pausar la música de fondo');
+      boton.setAttribute('aria-pressed', 'true');
+    }else if (estado === 'error'){
+      texto.textContent = 'Música no disponible';
+      boton.setAttribute('aria-label', 'La música no está disponible');
+      boton.setAttribute('aria-pressed', 'false');
+    }else if (estado === 'pendiente'){
+      // La canción ya está corriendo en silencio: solo falta el permiso
+      texto.textContent = 'Activar sonido';
+      boton.setAttribute('aria-label', 'Activar el sonido de la música de fondo');
+      boton.setAttribute('aria-pressed', 'false');
+    }else{
+      texto.textContent = 'Activar música';
+      boton.setAttribute('aria-label', 'Activar la música de fondo');
+      boton.setAttribute('aria-pressed', 'false');
+    }
+  }
+
+  // Intenta reproducir con sonido. Si el navegador lo bloquea, deja la pista
+  // corriendo en silencio para que suene al primer toque, ya cargada.
+  function iniciar(){
+    pausadoPorUsuario = false;
+    audio.muted = false;
+
+    const intento = audio.play();
+    if (!intento || typeof intento.then !== 'function'){
+      estado = 'sonando';
+      pintar();
+      return;
+    }
+
+    intento.then(function (){
+      estado = 'sonando';
+      pintar();
+    }).catch(function (error){
+      console.warn('[Baby Shower] El navegador bloqueó el sonido automático:', error.name);
+      arrancarEnSilencio();
+    });
+  }
+
+  // Reproducción en silencio: los navegadores siempre la permiten
+  function arrancarEnSilencio(){
+    audio.muted = true;
+    const intento = audio.play();
+    const marcar = function (){ estado = 'pendiente'; pintar(); };
+
+    if (intento && typeof intento.then === 'function'){
+      intento.then(marcar).catch(marcar);
+    }else{
+      marcar();
+    }
+  }
+
+  // Se llama desde un gesto del usuario: aquí sí se puede quitar el silencio
+  function activarSonido(){
+    pausadoPorUsuario = false;
+    audio.muted = false;
+    audio.volume = 0.5;
+    // Si llevaba unos segundos en silencio, volvemos al principio de la canción
+    if (audio.currentTime > 1.5) audio.currentTime = 0;
+
+    const intento = audio.play();
+    if (intento && typeof intento.then === 'function'){
+      intento.then(function (){ estado = 'sonando'; pintar(); })
+             .catch(function (){ estado = 'pendiente'; pintar(); });
+    }else{
+      estado = 'sonando';
+      pintar();
+    }
+  }
+
+  // Si el archivo no existe o no se puede leer
+  audio.addEventListener('error', function (){
+    estado = 'error';
+    pintar();
+    console.warn('[Baby Shower] No se pudo cargar el archivo de música: ' + PISTA_MUSICA);
+  });
+
+  audio.addEventListener('playing', function (){
+    // Mientras la pista esté en silencio no la damos por "sonando"
+    if (!audio.muted && estado !== 'sonando'){ estado = 'sonando'; pintar(); }
+  });
+
+  // 1) Intento automático al entrar
+  iniciar();
+
+  // 2) Control manual con el botón
+  boton.addEventListener('click', function (){
+    if (estado === 'error') return;
+
+    if (estado === 'sonando'){
+      pausadoPorUsuario = true;
+      audio.pause();
+      estado = 'pausado';
+      pintar();
+    }else{
+      activarSonido();
+    }
+  });
+
+  // 3) El primer gesto del usuario (clic, toque o tecla) enciende el sonido.
+  //    Si el gesto es sobre el propio botón, lo maneja su listener de arriba.
+  function primerGesto(evento){
+    if (boton.contains(evento.target)) return;
+    if (!pausadoPorUsuario && (estado === 'pendiente' || estado === 'inicial')){
+      activarSonido();
+    }
+  }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (tipo){
+    window.addEventListener(tipo, primerGesto, { passive: true });
+  });
+})();
+</script>
+
+<!--
+  =========================================================================
+  CÓMO HACER QUE LA MÚSICA SUENE SOLA NADA MÁS ABRIR LA PÁGINA
+  -------------------------------------------------------------------------
+  Por seguridad, los navegadores silencian el audio automático hasta que el
+  usuario interactúa. La página ya lo intenta: si la dejan, suena desde el
+  segundo 0; si la bloquean, arranca en silencio y suena al primer clic,
+  toque o tecla (el botón flotante dirá "Activar sonido").
+
+  Si quieres que suene sola SIN tocar nada, hay que abrir el navegador con
+  el bloqueo de autoplay desactivado. Solo para uso local o proyección:
+
+   · Chrome:  chrome.exe --autoplay-policy=no-user-gesture-required
+   · Edge:    msedge.exe --autoplay-policy=no-user-gesture-required
+   · Firefox: en about:config, pon media.autoplay.default en 0
+
+  Esto es una norma del navegador, no de la página: en internet no se puede
+  forzar. Por eso existe el botón flotante de música.
+  =========================================================================
+-->
+</body>
+</html>
